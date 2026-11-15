@@ -97,13 +97,13 @@ GitHub Actions
 本项目只有一个 repository：
 
 ```text
-mini-argo/
+miniargo/
 ```
 
 结构：
 
 ```text
-mini-argo/
+miniargo/
 ├── src/
 │   ├── main.rs
 │   ├── controller.rs
@@ -150,7 +150,7 @@ mini-argo/
 创建：
 
 ```text
-mini-argo
+miniargo
 ```
 
 使用 Cargo。
@@ -843,7 +843,7 @@ Application
 
 # 15. Phase 9 — End-to-End Test
 
-最终必须验证 mini-argo 自身的完整链路：
+最终必须验证 miniargo 自身的完整链路：
 
 ```text
 GitOps repo（desired state）

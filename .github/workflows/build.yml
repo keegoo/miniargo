@@ -60,7 +60,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/keegoo/mini-argo:${{ steps.tag.outputs.value }}
+          tags: ghcr.io/keegoo/miniargo:${{ steps.tag.outputs.value }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -76,7 +76,7 @@ jobs:
 
       - name: Pin image tag and commit
         run: |
-          sed -i "s|image: ghcr.io/keegoo/mini-argo:.*|image: ghcr.io/keegoo/mini-argo:sha-${GITHUB_SHA:0:7}|" config/deployment.yaml
+          sed -i "s|image: ghcr.io/keegoo/miniargo:.*|image: ghcr.io/keegoo/miniargo:sha-${GITHUB_SHA:0:7}|" config/deployment.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add config/deployment.yaml

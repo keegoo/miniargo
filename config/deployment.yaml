@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mini-argo
-  namespace: mini-argo
+  name: miniargo
+  namespace: miniargo
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: mini-argo
+      app: miniargo
   template:
     metadata:
       labels:
-        app: mini-argo
+        app: miniargo
     spec:
-      serviceAccountName: mini-argo
+      serviceAccountName: miniargo
       imagePullSecrets:
         # Create once:
-        #   kubectl -n mini-argo create secret docker-registry ghcr-pull-secret \
+        #   kubectl -n miniargo create secret docker-registry ghcr-pull-secret \
         #     --docker-server=ghcr.io --docker-username=<github-user> \
         #     --docker-password=<PAT with read:packages scope>
         # (not needed if the GHCR package is public)
@@ -24,5 +24,5 @@ spec:
       containers:
         - name: controller
           # The tag is pinned by CI after every image push (immutable tag).
-          image: ghcr.io/keegoo/mini-argo:sha-ceb2c26
+          image: ghcr.io/keegoo/miniargo:sha-ceb2c26
           imagePullPolicy: IfNotPresent

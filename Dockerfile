@@ -19,9 +19,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Run as a non-root user.
-RUN useradd --system --uid 1000 --home /nonexistent --shell /usr/sbin/nologin mini-argo
+RUN useradd --system --uid 1000 --home /nonexistent --shell /usr/sbin/nologin miniargo
 
-COPY --from=builder /app/target/release/mini-argo /usr/local/bin/mini-argo
+COPY --from=builder /app/target/release/miniargo /usr/local/bin/miniargo
 
-USER mini-argo
-ENTRYPOINT ["/usr/local/bin/mini-argo"]
+USER miniargo
+ENTRYPOINT ["/usr/local/bin/miniargo"]
