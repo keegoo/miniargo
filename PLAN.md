@@ -1,4 +1,4 @@
-# Mini Argo CD 0.1 — Rust / kube-rs 开发计划
+# Mini Argo 0.1 — Rust / kube-rs 开发计划
 
 ## 1. 项目目标
 
@@ -16,28 +16,18 @@
 * GitOps
 * Git polling
 * Kubernetes API
-* GitHub Actions → GHCR → GitOps → Kubernetes 的完整链路
+* GitOps 完整链路（Git → Controller → Kubernetes）
 
 最终形成：
 
 ```text
-Application Source Repo
-        |
-        | GitHub Actions
-        v
-   Build / Test
-        |
-        v
-      GHCR
-        |
-        | update image version
-        v
-     GitOps Repo
+GitOps Repo
+ (desired state)
         |
         | Git polling
         v
- Rust GitOps Controller
-      (kube-rs)
+Mini Argo Controller
+     (Rust / kube-rs)
         |
         | Kubernetes API
         v
@@ -90,7 +80,7 @@ Controller 运行在家庭 k3s 集群内部。
 GitHub Container Registry (GHCR)
 ```
 
-## Source / GitOps
+## Source
 
 ```text
 GitHub
@@ -102,18 +92,18 @@ GitHub
 GitHub Actions
 ```
 
-# 4. Repository Architecture
+# 4. Repository Layout
 
-## 4.1 Controller Repository
+本项目只有一个 repository：
 
 ```text
-mini-argocd-controller/
+mini-argo/
 ```
 
 结构：
 
 ```text
-mini-argocd-controller/
+mini-argo/
 ├── src/
 │   ├── main.rs
 │   ├── controller.rs
@@ -147,52 +137,11 @@ mini-argocd-controller/
 
 ---
 
-## 4.2 Application Repository
-
-例如：
-
-```text
-family-menu/
-```
-
-结构：
-
-```text
-family-menu/
-├── client/
-├── server/
-├── Dockerfile
-└── .github/
-    └── workflows/
-        └── build.yml
-```
-
----
-
-## 4.3 GitOps Repository
-
-```text
-family-menu-gitops/
-```
-
-第一版：
-
-```text
-family-menu-gitops/
-├── apps/
-│   └── family-menu.yaml
-└── README.md
-```
-
----
-
 # 5. Phase 0 — Rust Project Bootstrap
 
 ## Goal
 
 建立一个能够运行在 Kubernetes 中的最小 Rust Controller。
-
----
 
 ## Tasks
 
@@ -201,12 +150,10 @@ family-menu-gitops/
 创建：
 
 ```text
-mini-argocd-controller
+mini-argo
 ```
 
 使用 Cargo。
-
----
 
 ### 0.2 添加核心 dependencies
 
@@ -240,8 +187,6 @@ create kube::Client
 log successful startup
 ```
 
----
-
 ### 0.4 Dockerfile
 
 使用 multi-stage build。
@@ -262,8 +207,6 @@ minimal runtime image
 * minimal runtime
 * no compiler in final image
 
----
-
 ### 0.5 GitHub Actions
 
 Controller repository 自己也需要 CI：
@@ -276,8 +219,6 @@ cargo clippy
 docker build
 docker push GHCR
 ```
-
----
 
 ## Definition of Done
 
@@ -300,8 +241,6 @@ kubectl apply -f config/deployment.yaml
 Running
 ```
 
----
-
 # 6. Phase 1 — Application CRD
 
 这是整个项目的第一个 Kubernetes abstraction。
@@ -313,14 +252,12 @@ apiVersion: miniargo.cy/v1
 kind: Application
 
 metadata:
-  name: family-menu
+  name: demo-app
 
 spec:
-  image: ghcr.io/example/family-menu:sha-abc123
+  image: ghcr.io/example/demo-app:sha-abc123
   replicas: 2
 ```
-
----
 
 ## 6.1 Rust definition
 
@@ -340,8 +277,6 @@ pub struct ApplicationSpec {
 }
 ```
 
----
-
 ## 6.2 Generate CRD
 
 项目应该能够生成：
@@ -351,8 +286,6 @@ crd/application.yaml
 ```
 
 并将其安装到 Kubernetes。
-
----
 
 ## 6.3 Watch Application
 
@@ -365,8 +298,6 @@ watch
    ↓
 reconcile()
 ```
-
----
 
 ## Definition of Done
 
@@ -402,7 +333,7 @@ Controller 根据：
 
 ```yaml
 spec:
-  image: ghcr.io/example/family-menu:sha-abc123
+  image: ghcr.io/example/demo-app:sha-abc123
   replicas: 2
 ```
 
@@ -424,8 +355,8 @@ spec:
   template:
     spec:
       containers:
-        - name: family-menu
-          image: ghcr.io/example/family-menu:sha-abc123
+        - name: demo-app
+          image: ghcr.io/example/demo-app:sha-abc123
 ```
 
 ---
@@ -507,7 +438,7 @@ Deployment
 这样删除：
 
 ```bash
-kubectl delete application family-menu
+kubectl delete application demo-app
 ```
 
 之后 Kubernetes 可以自动 garbage collect Deployment。
@@ -615,7 +546,7 @@ Running
 执行：
 
 ```bash
-kubectl get application family-menu -o yaml
+kubectl get application demo-app -o yaml
 ```
 
 能够看到：
@@ -647,7 +578,7 @@ Deployment replicas = 2
 手动：
 
 ```bash
-kubectl scale deployment family-menu --replicas=1
+kubectl scale deployment demo-app --replicas=1
 ```
 
 Controller 应该发现：
@@ -670,7 +601,7 @@ Actual → 2
 手动：
 
 ```bash
-kubectl delete deployment family-menu
+kubectl delete deployment demo-app
 ```
 
 Controller 应该重新创建。
@@ -717,16 +648,10 @@ Application.status
 
 现在才真正加入 GitOps。
 
-建立：
-
-```text
-family-menu-gitops
-```
-
-例如：
+Desired state 来自一个 Git 仓库（由使用者提供，不属于本项目），例如仓库中的：
 
 ```yaml
-apps/family-menu.yaml
+apps/demo-app.yaml
 ```
 
 内容：
@@ -736,11 +661,11 @@ apiVersion: miniargo.cy/v1
 kind: Application
 
 metadata:
-  name: family-menu
-  namespace: family-menu
+  name: demo-app
+  namespace: demo-app
 
 spec:
-  image: ghcr.io/yang/family-menu:sha-abc123
+  image: ghcr.io/example/demo-app:sha-abc123
   replicas: 2
 ```
 
@@ -758,10 +683,7 @@ Controller 增加 Git polling。
 every 30 seconds
         |
         ▼
-GitHub
-        |
-        ▼
-GitOps repository
+Git repository
         |
         ▼
 read apps/*.yaml
@@ -790,7 +712,7 @@ Kubernetes
 而不是花时间解决：
 
 ```text
-GitHub webhook
+webhook
 Ingress
 TLS
 public endpoint
@@ -803,13 +725,7 @@ Polling 足以完成 GitOps 的核心闭环。
 
 # 12. Git Authentication
 
-因为 GitOps repository 是 Private：
-
-```text
-family-menu-gitops
-```
-
-Controller 需要 credential。
+如果 GitOps 仓库是 private，Controller 需要 credential。
 
 第一版可以使用：
 
@@ -889,135 +805,7 @@ Pod rollout
 
 ---
 
-# 14. Phase 8 — GitHub Actions → GitOps
-
-这是完整 CI/CD 的最后一段。
-
-Application repository：
-
-```text
-family-menu
-```
-
-GitHub Actions：
-
-```text
-git push
-   ↓
-tests
-   ↓
-Docker build
-   ↓
-GHCR push
-   ↓
-update GitOps repository
-```
-
----
-
-## Image Tag
-
-不要使用：
-
-```text
-latest
-```
-
-推荐：
-
-```text
-sha-<git commit>
-```
-
-例如：
-
-```text
-ghcr.io/yang/family-menu:sha-abc123
-```
-
-这样每个 deployment 都可以明确对应 source commit。
-
-更进一步，可以考虑最终使用 image digest：
-
-```text
-ghcr.io/yang/family-menu@sha256:...
-```
-
-但 v0.1 可以先使用 commit SHA tag。
-
----
-
-# 15. GitHub Actions 更新 GitOps Repo
-
-Workflow 需要对 Private GitOps Repo 有：
-
-```text
-contents: write
-```
-
-权限。
-
-第一版可以使用：
-
-```text
-fine-grained GitHub token
-```
-
-并且限制到：
-
-```text
-family-menu-gitops
-```
-
-而不是给整个 GitHub account 的广泛权限。
-
----
-
-## Workflow
-
-逻辑：
-
-```text
-Build image
-     ↓
-Push GHCR
-     ↓
-Clone GitOps repo
-     ↓
-Update image field
-     ↓
-git diff
-     ↓
-commit
-     ↓
-push
-```
-
----
-
-## Example
-
-GitOps：
-
-```yaml
-image: ghcr.io/yang/family-menu:sha-old
-```
-
-变成：
-
-```yaml
-image: ghcr.io/yang/family-menu:sha-new
-```
-
-Commit：
-
-```text
-Update family-menu image to sha-new
-```
-
----
-
-# 16. Phase 9 — Add Service
+# 14. Phase 8 — Add Service
 
 第一版先只管理：
 
@@ -1053,38 +841,16 @@ Application
 
 ---
 
-# 17. Phase 10 — End-to-End Test
+# 15. Phase 9 — End-to-End Test
 
-最终必须验证完整链路。
-
-开发者：
+最终必须验证 mini-argo 自身的完整链路：
 
 ```text
-change source code
+GitOps repo（desired state）
        ↓
-git push
-```
-
-GitHub：
-
-```text
-GitHub Actions
+Git polling
        ↓
-test
-       ↓
-Docker build
-       ↓
-GHCR
-       ↓
-update GitOps repo
-```
-
-Home：
-
-```text
-GitOps repo
-       ↓
-Rust Controller
+Mini Argo Controller
        ↓
 Application
        ↓
@@ -1096,14 +862,14 @@ Pod
 最终：
 
 ```text
-new application version
+GitOps repo 更新
         ↓
-running in home k3s
+新版本 running in home k3s
 ```
 
 ---
 
-# 18. Phase 11 — Security Hardening
+# 16. Phase 10 — Security Hardening
 
 Controller ServiceAccount 必须使用最小 RBAC。
 
@@ -1160,7 +926,7 @@ drop unnecessary Linux capabilities
 
 ---
 
-# 19. Testing Strategy
+# 17. Testing Strategy
 
 ## Unit Tests
 
@@ -1221,10 +987,7 @@ Application desired state
 最终至少测试：
 
 ```text
-Git commit
-→ GitHub Actions
-→ GHCR
-→ GitOps commit
+GitOps repo 更新
 → Controller
 → Application
 → Deployment
@@ -1233,7 +996,7 @@ Git commit
 
 ---
 
-# 20. Observability
+# 18. Observability
 
 第一版不做 UI。
 
@@ -1259,19 +1022,19 @@ retry
 
 ```text
 INFO reconciled Application
-    namespace=family-menu
-    name=family-menu
-    image=ghcr.io/yang/family-menu:sha-abc123
+    namespace=demo-app
+    name=demo-app
+    image=ghcr.io/example/demo-app:sha-abc123
 ```
 
 ---
 
-# 21. Error Handling
+# 19. Error Handling
 
 Controller 必须正确处理：
 
 ```text
-GitHub unavailable
+Git repository unavailable
 Git authentication failure
 invalid YAML
 Kubernetes API unavailable
@@ -1301,7 +1064,7 @@ process exit
 
 ---
 
-# 22. Reconciliation Model
+# 20. Reconciliation Model
 
 最终代码应该体现这个核心模型：
 
@@ -1337,33 +1100,17 @@ process exit
 
 ---
 
-# 23. v0.1 Definition of Done
+# 21. v0.1 Definition of Done
 
-当下面整个链路成功时，Mini Argo CD 0.1 完成：
+当下面整个链路成功时，Mini Argo 0.1 完成：
 
 ```text
-Developer
-   │
-   │ git push
-   ▼
-GitHub
-   │
-   ▼
-GitHub Actions
-   │
-   ├── test
-   ├── build
-   └── Docker image
-          │
-          ▼
-         GHCR
-          │
-          ▼
-   GitOps repository
+GitOps repository（desired state）
           │
           │ Git commit
           ▼
-   Rust kube-rs Controller
+Mini Argo Controller
+     (Rust / kube-rs)
           │
           │ reconcile
           ▼
@@ -1380,7 +1127,7 @@ GitHub Actions
 
 ```text
 ✓ 不需要公网暴露 Kubernetes API
-✓ GitHub 不需要主动访问家庭网络
+✓ Git 服务器不需要主动访问家庭网络
 ✓ Controller 能自动纠正 Kubernetes drift
 ✓ Controller restart 后可以恢复
 ✓ GitOps repo 是 desired state source
@@ -1392,7 +1139,7 @@ GitHub Actions
 
 ---
 
-# 24. Explicitly Deferred
+# 22. Explicitly Deferred
 
 以下功能不要进入 v0.1：
 
@@ -1420,7 +1167,7 @@ Application health framework
 
 ---
 
-# 25. Future Roadmap
+# 23. Future Roadmap
 
 完成 v0.1 后可以逐步增加：
 
@@ -1450,13 +1197,13 @@ v0.9
  └── Kustomize support
 
 v1.0
- └── Mini Argo CD
+ └── Mini Argo
 ```
 
 然后再与真正的 Argo CD 对比：
 
 ```text
-Mini Argo CD
+Mini Argo
       vs
 Argo CD
 ```
@@ -1465,7 +1212,7 @@ Argo CD
 
 ---
 
-# 26. Development Rules for AI Coding Agent
+# 24. Development Rules for AI Coding Agent
 
 Coding agent 必须遵守：
 
@@ -1490,7 +1237,7 @@ Coding agent 必须遵守：
 
 ---
 
-# 27. 最终 Architecture Decision
+# 25. 最终 Architecture Decision
 
 本项目最终采用：
 
@@ -1526,7 +1273,7 @@ Registry:
     GHCR
 
 GitOps:
-    Private GitHub repository
+    由使用者提供的 Git 仓库（例如 GitHub private）
 
 Git synchronization:
     Polling
@@ -1541,19 +1288,11 @@ Controller model:
 核心设计：
 
 ```text
-GitHub Actions
+GitOps Repository（desired state）
       │
-      │ push image
+      │ Git polling
       ▼
-     GHCR
-      │
-      │ update
-      ▼
-GitOps Repository
-      │
-      │ pull
-      ▼
-Rust + kube-rs
+Mini Argo（Rust + kube-rs）
       │
       │ reconcile
       ▼
@@ -1563,4 +1302,4 @@ Rust + kube-rs
      k3s
 ```
 
-**这就是 Mini Argo CD 0.1。**
+**这就是 Mini Argo 0.1。**

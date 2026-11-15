@@ -1,12 +1,12 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: mini-argocd-controller
+  name: mini-argo
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: mini-argocd-controller
+  name: mini-argo
 subjects:
   - kind: ServiceAccount
-    name: mini-argocd-controller
-    namespace: mini-argocd
+    name: mini-argo
+    namespace: mini-argo

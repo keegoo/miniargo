@@ -19,9 +19,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Run as a non-root user.
-RUN useradd --system --uid 1000 --home /nonexistent --shell /usr/sbin/nologin mini-argocd
+RUN useradd --system --uid 1000 --home /nonexistent --shell /usr/sbin/nologin mini-argo
 
-COPY --from=builder /app/target/release/mini-argocd-controller /usr/local/bin/mini-argocd-controller
+COPY --from=builder /app/target/release/mini-argo /usr/local/bin/mini-argo
 
-USER mini-argocd
-ENTRYPOINT ["/usr/local/bin/mini-argocd-controller"]
+USER mini-argo
+ENTRYPOINT ["/usr/local/bin/mini-argo"]

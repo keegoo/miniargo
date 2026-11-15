@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mini-argocd-controller
-  namespace: mini-argocd
+  name: mini-argo
+  namespace: mini-argo
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: mini-argocd-controller
+      app: mini-argo
   template:
     metadata:
       labels:
-        app: mini-argocd-controller
+        app: mini-argo
     spec:
-      serviceAccountName: mini-argocd-controller
+      serviceAccountName: mini-argo
       imagePullSecrets:
         # Create once:
-        #   kubectl -n mini-argocd create secret docker-registry ghcr-pull-secret \
+        #   kubectl -n mini-argo create secret docker-registry ghcr-pull-secret \
         #     --docker-server=ghcr.io --docker-username=<github-user> \
         #     --docker-password=<PAT with read:packages scope>
         # (not needed if the GHCR package is public)

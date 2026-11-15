@@ -1,4 +1,4 @@
-# Mini Argo CD
+# Mini Argo
 
 A minimal GitOps controller for a home k3s cluster, built with Rust + kube-rs.
 
