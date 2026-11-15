@@ -44,121 +44,11 @@ Application Source Repo
       Home k3s
 ```
 
----
-
 # 2. 核心设计原则
 
-## 2.1 Kubernetes-native
-
-Controller 必须通过 Kubernetes API 操作资源。
-
-禁止：
-
-```text
-Rust Controller
-      |
-      └── shell → kubectl apply
-```
-
-应该：
-
-```text
-Rust Controller
-      |
-      └── kube-rs
-             |
-             └── Kubernetes API
-```
-
----
-
-## 2.2 Reconciliation First
-
-Controller 的核心逻辑必须始终遵循：
-
-```text
-Desired State
-      ↓
-Observe Actual State
-      ↓
-Compare
-      ↓
-Reconcile
-      ↓
-Observe Again
-```
-
-Controller 不是：
-
-```text
-收到事件
-  ↓
-执行一次部署
-  ↓
-结束
-```
-
-而是：
-
-```text
-持续保证：
-
-Actual State == Desired State
-```
-
----
-
-## 2.3 GitHub 不应该访问家庭网络
-
-GitHub Actions 不需要访问：
-
-```text
-192.168.x.x
-```
-
-也不需要暴露：
-
-```text
-Kubernetes API :443
-```
-
-家庭 Kubernetes 主动访问 GitHub：
-
-```text
-Home Controller
-       |
-       | HTTPS outbound
-       v
-GitHub
-```
-
-因此整个架构不需要公网暴露 Kubernetes API。
-
----
-
-## 2.4 第一版保持极简
-
-v0.1 不做：
-
-* UI
-* Helm
-* Kustomize
-* Multi-cluster
-* Multi-user
-* ApplicationSet
-* Webhook
-* Automatic rollback
-* Canary deployment
-* Progressive delivery
-* Notification system
-* GitHub App integration
-* Argo CD API compatibility
-* Production-grade secret management
-* Complex dependency management
-
-先把核心 reconciliation loop 做正确。
-
----
+* **Kubernetes-native** — All operations go through kube-rs directly to the Kubernetes API; never shell out to `kubectl`.
+* **Reconciliation First** — The core logic is a continuous loop: observe actual state → compare with desired state → correct the difference, keeping `Actual == Desired`; not "receive event → deploy once → done".
+* **Minimal first version** — Get the core reconciliation loop right first. v0.1 does not do: UI, Helm, Kustomize, Multicluster, Multi-user, ApplicationSet, Webhook, Automatic rollback, Canary, Progressive delivery, Notifications, GitHub App, Argo CD API compatibility, Production-grade secret management, Complex dependency management.
 
 # 3. 技术栈
 
@@ -186,14 +76,6 @@ Rust stable
 kube-rs latest compatible stable release
 ```
 
-版本应该在项目初始化时锁定，并提交：
-
-```text
-Cargo.lock
-```
-
----
-
 ## Kubernetes
 
 ```text
@@ -202,15 +84,11 @@ k3s
 
 Controller 运行在家庭 k3s 集群内部。
 
----
-
 ## Container Registry
 
 ```text
 GitHub Container Registry (GHCR)
 ```
-
----
 
 ## Source / GitOps
 
@@ -218,34 +96,13 @@ GitHub Container Registry (GHCR)
 GitHub
 ```
 
-两个 repository：
-
-```text
-family-menu
-family-menu-gitops
-```
-
-其中：
-
-```text
-family-menu-gitops
-```
-
-为 Private Repository。
-
----
-
 ## CI
 
 ```text
 GitHub Actions
 ```
 
----
-
 # 4. Repository Architecture
-
-建议创建三个 repository。
 
 ## 4.1 Controller Repository
 
