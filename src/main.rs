@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use futures::StreamExt;
-use kube::ResourceExt;
 use miniargo::{controller, resources::Application};
 
 
@@ -19,8 +18,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .run(controller::reconcile, controller::error_policy, context)
     .for_each(|result| async move {
         match result {
-            Ok((app, action)) => println!("reconciled {} (action: {action:?}", app.name_any()),
-            Err(error) => println!("reconcile error: {error}")
+            Result::Ok((app, action)) => println!("reconciled {} (action: {action:?})", app.name),
+            Result::Err(error) => println!("reconcile error: {error}"),
         }
     });
 
